@@ -115,15 +115,16 @@ body.is-navigating { cursor: progress; }
 .nav-item i { width: 20px; text-align: center; font-size: 1.1rem; }
 .sidebar-footer { padding: 1rem; border-top: 1px solid var(--border-color); }
 .sidebar-brand {
-    margin: 0.65rem 0 0; font-size: 0.68rem; line-height: 1.4;
-    color: var(--text-muted); text-align: center; letter-spacing: 0.02em;
+    margin: 0.65rem 0 0; font-size: 0.62rem; line-height: 1.4;
+    color: var(--text-muted); text-align: center; letter-spacing: 0;
+    white-space: nowrap;
 }
 .sidebar-brand a,
 .sidebar-credit-link { color: var(--text-secondary); text-decoration: none; transition: color 0.2s ease; }
-.sidebar-credit-link { display: block; }
+.sidebar-credit-link { display: inline; }
 .sidebar-brand a:hover,
 .sidebar-credit-link:hover { color: var(--primary); }
-.sidebar-credit { display: block; margin-top: 0.15rem; }
+.sidebar-credit { display: inline; }
 .connection-status {
     display: flex; align-items: center; gap: 0.5rem;
     padding: 0.5rem 0.75rem; background: var(--bg-tertiary);

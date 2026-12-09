@@ -55,15 +55,7 @@
                 </div>
                 {# Attribution is fixed in config.py; it is not configurable. #}
                 <p class="sidebar-brand">
-                    <a class="sidebar-credit-link" href="{{ settings.dashboard_repo_url }}"
-                       target="_blank" rel="noopener noreferrer">
-                        <i class="fa-brands fa-github"></i> Ollama Dashboard
-                    </a>
-                    <span class="sidebar-credit">
-                        v{{ settings.dashboard_version }} · by
-                        <a href="{{ settings.dashboard_author_url }}"
-                           target="_blank" rel="noopener noreferrer">{{ settings.dashboard_author }}</a>
-                    </span>
+                    <a class="sidebar-credit-link" href="{{ settings.dashboard_repo_url }}" target="_blank" rel="noopener noreferrer">Ollama Dashboard</a> <span class="sidebar-credit">v{{ settings.dashboard_version }} · by <a href="{{ settings.dashboard_author_url }}" target="_blank" rel="noopener noreferrer">{{ settings.dashboard_author }}</a></span>
                 </p>
             </div>
         </aside>
