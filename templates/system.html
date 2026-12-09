@@ -121,7 +121,11 @@
                 </div>
                 <div class="info-item">
                     <span class="info-label">Maintainer</span>
-                    <span class="info-value">{{ settings.dashboard_author }}</span>
+                    {# Fixed credit: read-only, cannot be changed via configuration. #}
+                    <span class="info-value">
+                        <a href="{{ settings.dashboard_author_url }}"
+                           target="_blank" rel="noopener noreferrer">{{ settings.dashboard_author }}</a>
+                    </span>
                 </div>
             </div>
         </div>

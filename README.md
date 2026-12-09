@@ -40,6 +40,10 @@ python main.py
 
 Then open <http://localhost:8080>.
 
+The server listens on `127.0.0.1` by default. Set `SERVER_HOST=0.0.0.0` only if you
+want to reach the dashboard from other machines — it has no login, so keep it behind
+your own auth/proxy. See [Privacy](#privacy).
+
 ## Configuration
 
 Everything is configured through environment variables (see `config.py`):
@@ -48,36 +52,50 @@ Everything is configured through environment variables (see `config.py`):
 | --- | --- | --- |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server URL |
 | `OLLAMA_TIMEOUT` | `120` | Request timeout (seconds) |
-| `SERVER_HOST` | `0.0.0.0` | Bind address |
+| `SERVER_HOST` | `127.0.0.1` | Bind address (loopback only unless you opt in) |
 | `SERVER_PORT` | `8080` | Bind port |
 | `DASHBOARD_VERSION` | `1.0.0` | Version shown in the UI |
-| `DASHBOARD_AUTHOR` | `SamWijayarathne` | Author credit shown in the sidebar, welcome banner and System page |
-| `DASHBOARD_REPO_URL` | *(empty)* | When set, the sidebar credit links to your repo (GitHub icon) |
+| `CORS_ORIGINS` | `http://localhost:8080,http://127.0.0.1:8080,http://[::1]:8080` | Comma-separated origins allowed to call the API |
 
-### Branding
+There is **no** environment variable for the author credit — see [Attribution](#attribution).
 
-The app ships with an author credit instead of hard-coded personal copy, so forks stay
-usable by anyone:
+## Attribution
+
+The author credit is part of the project and is **fixed**:
 
 - Sidebar lockup: **Ollama** / *by SamWijayarathne*
 - Welcome banner tag: `BUILT BY SAMWIJAYARATHNE`
-- Sidebar footer: `Ollama Dashboard v1.0.0 · by SamWijayarathne`
+- Sidebar footer: `Ollama Dashboard v1.0.0 · by SamWijayarathne` (links to the author)
 - System → Configuration: `Maintainer: SamWijayarathne`
+- OpenAPI metadata (`/docs`): contact `SamWijayarathne`
 
-Set `DASHBOARD_AUTHOR`, `DASHBOARD_REPO_URL` and `DASHBOARD_VERSION` to rebrand a fork
-without touching templates:
+It is defined in exactly one place — `AUTHOR_NAME`, `AUTHOR_HANDLE`,
+`AUTHOR_GITHUB_URL` and `PROJECT_REPO_URL` in `config.py` — and exposed as read-only
+properties (`settings.dashboard_author`, `settings.dashboard_author_url`,
+`settings.dashboard_repo_url`). No environment variable, CLI flag or constructor
+argument can override it: there is deliberately no `DASHBOARD_AUTHOR` or
+`DASHBOARD_REPO_URL` setting, so forks always keep the credit visible.
 
-```bash
-DASHBOARD_AUTHOR="Your Name" \
-DASHBOARD_REPO_URL="https://github.com/you/ollama-dashboard" \
-python main.py
-```
+## Privacy
+
+Ollama Dashboard is local-only by design: no telemetry, no analytics, no accounts.
+Chat transcripts live in your browser's `localStorage` only, and the server keeps no
+database and no prompt log.
+
+The dashboard *does* display local machine telemetry (memory, disk, GPU, loaded
+models) on the System page, so the server binds to `127.0.0.1` and only accepts API
+calls from loopback origins by default. If you expose it on a network, put it behind
+your own auth/reverse proxy — the app has no login.
+
+Full details — including the third-party CDN requests the pages make and how to
+remove them — are in [PRIVACY.md](PRIVACY.md).
 
 ## Project layout
 
 ```
 main.py               FastAPI app, page routes, template rendering
-config.py             Settings (env-driven) + version/author branding
+config.py             Settings (env-driven) + fixed author attribution
+PRIVACY.md            Data handling: what is stored, exposed and never shared
 ollama_api/
   routes.py           REST API (/api/health, /api/models*, /api/chat, /api/system, ...)
   services.py         Ollama client + host/GPU/memory detection
@@ -96,7 +114,8 @@ static/js/            Per-page vanilla JS (dashboard, models, chat, system, util
 
 ## License
 
-[MIT](LICENSE) © SamWijayarathne — use it, fork it, rebrand it (see [Branding](#branding)).
+[MIT](LICENSE) © SamWijayarathne — use it, fork it and extend it. The in-app author
+credit is fixed and stays visible on forks (see [Attribution](#attribution)).
 
 ---
 

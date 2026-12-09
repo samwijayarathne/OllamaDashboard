@@ -1,27 +1,77 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # Single source of truth for the dashboard version.
 APP_VERSION = "1.0.0"
 
+# ---------------------------------------------------------------------------
+# Fixed attribution - intentionally NOT configurable.
+# ---------------------------------------------------------------------------
+# These constants are the only identity details the project publishes, and they
+# are public by design (author credit). They are deliberately kept out of the
+# environment so no env var, CLI flag, settings override or fork-side tweak can
+# replace or remove the author.
+AUTHOR_NAME = "SamWijayarathne"
+AUTHOR_HANDLE = "samwijayarathne"
+AUTHOR_GITHUB_URL = f"https://github.com/{AUTHOR_HANDLE}"
+PROJECT_REPO_URL = f"{AUTHOR_GITHUB_URL}/OllamaDashboard"
+
+# The UI is always served same-origin, so CORS only matters for external API
+# clients. Keep it on loopback by default: /api/system reports machine telemetry
+# and must not be readable from arbitrary websites.
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+    "http://[::1]:8080",
+]
+
+
+def _env_list(name: str, default: list) -> list:
+    """Parse a comma-separated environment variable into a list of strings."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return list(default)
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
 
 @dataclass
 class Settings:
-    """Application settings."""
+    """Application settings.
+
+    Every field can be overridden through the environment except the author
+    credit, which is exposed as a read-only property below.
+    """
     ollama_host: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
     ollama_timeout: float = float(os.getenv("OLLAMA_TIMEOUT", "120"))
-    server_host: str = os.getenv("SERVER_HOST", "0.0.0.0")
+    # Loopback by default: the dashboard exposes host telemetry, so it must not
+    # be reachable from the network unless the operator explicitly opts in.
+    server_host: str = os.getenv("SERVER_HOST", "127.0.0.1")
     server_port: int = int(os.getenv("SERVER_PORT", "8080"))
     dashboard_version: str = os.getenv("DASHBOARD_VERSION", APP_VERSION)
-    # Branding: author credit shown in the UI (anyone can rebrand their fork).
-    dashboard_author: str = os.getenv("DASHBOARD_AUTHOR", "SamWijayarathne")
-    # Optional link to the project repo; the credit becomes a link when set.
-    dashboard_repo_url: str = os.getenv("DASHBOARD_REPO_URL", "")
-    cors_origins: list = None  # type: ignore
+    cors_origins: list = field(
+        default_factory=lambda: _env_list("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    )
 
     def __post_init__(self):
-        if self.cors_origins is None:
-            self.cors_origins = ["*"]
+        if not self.cors_origins:
+            self.cors_origins = list(DEFAULT_CORS_ORIGINS)
+
+    # --- Read-only attribution (no setter, no env var) --------------------
+
+    @property
+    def dashboard_author(self) -> str:
+        """Author credit shown in the sidebar, welcome banner and System page."""
+        return AUTHOR_NAME
+
+    @property
+    def dashboard_author_url(self) -> str:
+        """Author's public GitHub profile."""
+        return AUTHOR_GITHUB_URL
+
+    @property
+    def dashboard_repo_url(self) -> str:
+        """Project repository, used for the sidebar credit link."""
+        return PROJECT_REPO_URL
 
 
 settings = Settings()

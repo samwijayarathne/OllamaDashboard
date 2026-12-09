@@ -22,3 +22,8 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local runtime artifacts (never commit machine/user-specific data)
+*.log
+data/
+records/

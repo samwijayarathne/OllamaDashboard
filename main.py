@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from config import settings
+from config import AUTHOR_GITHUB_URL, AUTHOR_NAME, PROJECT_REPO_URL, settings
 from ollama_api.routes import router as api_router
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -18,16 +18,20 @@ app = FastAPI(
     title="Ollama Dashboard",
     description=(
         "A dashboard for managing and chatting with local Ollama models. "
-        f"Built by {settings.dashboard_author}."
+        f"Built by {AUTHOR_NAME}."
     ),
     version=settings.dashboard_version,
+    contact={"name": AUTHOR_NAME, "url": AUTHOR_GITHUB_URL},
+    license_info={"name": "MIT", "url": f"{PROJECT_REPO_URL}/blob/main/LICENSE"},
 )
 
-# CORS middleware
+# CORS middleware. The UI is served same-origin, so this only affects external
+# API clients; origins are limited to loopback by default because /api/system
+# reports local machine telemetry that must not be readable cross-site.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
