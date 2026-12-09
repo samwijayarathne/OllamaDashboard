@@ -61,13 +61,22 @@ There is **no** environment variable for the author credit — see [Attribution]
 
 ## Attribution
 
-The author credit is part of the project and is **fixed**:
+The author credit is part of the project and is **fixed**. It appears in five places:
 
-- Sidebar lockup: **Ollama** / *by SamWijayarathne*
-- Welcome banner tag: `BUILT BY SAMWIJAYARATHNE`
-- Sidebar footer: `Ollama Dashboard v1.0.0 · by SamWijayarathne` (links to the author)
-- System → Configuration: `Maintainer: SamWijayarathne`
-- OpenAPI metadata (`/docs`): contact `SamWijayarathne`
+| Where | Rendered as | Links to |
+| --- | --- | --- |
+| Sidebar header lockup | **Ollama** / *BY SAMWIJAYARATHNE* | — |
+| Welcome banner (Dashboard) | `BUILT BY SAMWIJAYARATHNE` badge | — |
+| Sidebar footer | `Ollama Dashboard v1.0.0 · by SamWijayarathne` | `Ollama Dashboard` → repository, name → GitHub profile |
+| System → Configuration | `Maintainer: SamWijayarathne` | GitHub profile |
+| OpenAPI metadata (`/docs`) | description, contact and license | GitHub profile / repository `LICENSE` |
+
+The sidebar footer is deliberately a **single, non-wrapping line** (`templates/base.html`
+plus `.sidebar-brand` / `.sidebar-credit` in `static/css/style.css`), so it always reads
+as one sentence inside the 260 px sidebar instead of splitting into a title line and a
+version line: `Ollama Dashboard v1.0.0 · by SamWijayarathne`, where "Ollama Dashboard"
+links to the repository, the author name links to the GitHub profile, and the version in
+between comes from `DASHBOARD_VERSION`.
 
 It is defined in exactly one place — `AUTHOR_NAME`, `AUTHOR_HANDLE`,
 `AUTHOR_GITHUB_URL` and `PROJECT_REPO_URL` in `config.py` — and exposed as read-only

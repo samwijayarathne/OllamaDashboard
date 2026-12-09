@@ -36,6 +36,13 @@ If you need a fully offline / no-third-party install, download those assets and 
 them from `static/`, then point the `<link>` / `<script>` tags in `templates/base.html`
 at the local copies.
 
+## Outbound links
+
+The in-app author credit links to `https://github.com/samwijayarathne` and to the
+project repository. Both open in a new tab with `rel="noopener noreferrer"`, so the
+dashboard passes no referrer, no window handle and no query data to GitHub — nothing is
+sent unless you click one of those links. There are no analytics or tracking pixels.
+
 ## Reporting accidental data
 
 If you spot personal data committed to this repository by mistake, open an issue (or
