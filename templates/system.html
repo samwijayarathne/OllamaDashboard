@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}System - Ollama Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>System Information</h1>
+        <p>Monitor your Ollama server status and configuration</p>
+    </div>
+    <button class="btn btn-primary" onclick="refreshSystem()">
+        <i class="fa-solid fa-rotate"></i> Refresh
+    </button>
+</div>
+
+<div class="system-grid">
+    <!-- Health Status -->
+    <div class="info-card" id="healthCard">
+        <div class="info-card-header">
+            <h3><i class="fa-solid fa-heart-pulse"></i> Health Status</h3>
+        </div>
+        <div class="info-card-body">
+            <div class="health-status" id="healthStatus">
+                <div class="spinner"></div>
+                <p>Checking...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Info -->
+    <div class="info-card">
+        <div class="info-card-header">
+            <h3><i class="fa-solid fa-plug"></i> Connection</h3>
+        </div>
+        <div class="info-card-body">
+            <div class="info-list" id="connectionInfo">
+                <div class="info-item">
+                    <span class="info-label">Host</span>
+                    <span class="info-value" id="hostValue">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Port</span>
+                    <span class="info-value" id="portValue">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Protocol</span>
+                    <span class="info-value" id="protocolValue">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Ollama version</span>
+                    <span class="info-value" id="versionValue">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Installed models</span>
+                    <span class="info-value" id="modelCountValue">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resources -->
+    <div class="info-card">
+        <div class="info-card-header">
+            <h3><i class="fa-solid fa-microchip"></i> Resources</h3>
+        </div>
+        <div class="info-card-body">
+            <div class="info-list">
+                <div class="info-item">
+                    <span class="info-label">GPU</span>
+                    <span class="info-value" id="gpuValue">Detecting...</span>
+                </div>
+                <div class="gpu-memory" id="gpuMemoryDetails"></div>
+                <div class="info-item">
+                    <span class="info-label">Memory</span>
+                    <span class="info-value" id="memoryValue">-</span>
+                </div>
+                <div class="meter"><div class="meter-fill" id="memoryBar" style="width:0%"></div></div>
+                <div class="info-item">
+                    <span class="info-label">Disk (home)</span>
+                    <span class="info-value" id="diskValue">-</span>
+                </div>
+                <div class="meter"><div class="meter-fill" id="diskBar" style="width:0%"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Running models -->
+    <div class="info-card">
+        <div class="info-card-header">
+            <h3><i class="fa-solid fa-bolt"></i> Loaded Models</h3>
+        </div>
+        <div class="info-card-body">
+            <div class="info-list" id="runningModels">
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Config -->
+    <div class="info-card full-width">
+        <div class="info-card-header">
+            <h3><i class="fa-solid fa-gear"></i> Configuration</h3>
+        </div>
+        <div class="info-card-body">
+            <div class="config-grid" id="configInfo">
+                <div class="info-item">
+                    <span class="info-label">Ollama Host</span>
+                    <span class="info-value" id="serverHost">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Dashboard Port</span>
+                    <span class="info-value" id="serverPort">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Timeout</span>
+                    <span class="info-value" id="timeoutValue">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Dashboard Version</span>
+                    <span class="info-value">{{ settings.dashboard_version or '1.0.0' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Maintainer</span>
+                    <span class="info-value">{{ settings.dashboard_author }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/system.js"></script>
+{% endblock %}

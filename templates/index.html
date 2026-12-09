@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Ollama Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Section -->
+<div class="welcome-banner">
+    <div class="welcome-content">
+        <span class="welcome-tag"><i class="fa-solid fa-code"></i> Built by {{ settings.dashboard_author }}</span>
+        <h1>Welcome to Ollama Dashboard</h1>
+        <p>Manage your local AI models, chat with them, and keep an eye on GPU memory.</p>
+    </div>
+    <div class="welcome-icon">
+        <i class="fa-solid fa-robot"></i>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="stats-grid">
+    <div class="stat-card" id="healthCard">
+        <div class="stat-icon health">
+            <i class="fa-solid fa-heart-pulse"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">Health Status</div>
+            <div class="stat-value" id="healthStatus">Checking...</div>
+        </div>
+        <div class="stat-footer">
+            <button class="btn btn-sm btn-outline" onclick="checkHealth()">
+                <i class="fa-solid fa-rotate"></i> Check
+            </button>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon models">
+            <i class="fa-solid fa-cube"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">Installed Models</div>
+            <div class="stat-value" id="modelCount">-</div>
+        </div>
+        <div class="stat-footer">
+            <a href="/models" class="btn btn-sm btn-ghost">
+                View All <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon cpu">
+            <i class="fa-solid fa-microchip"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">GPU Status</div>
+            <div class="stat-value" id="gpuStatus">Checking...</div>
+        </div>
+        <div class="stat-footer">
+            <span class="text-muted" id="gpuDetail">Auto-detected</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon ram">
+            <i class="fa-solid fa-memory"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">RAM Usage</div>
+            <div class="stat-value" id="ramUsage">-</div>
+        </div>
+        <div class="stat-footer">
+            <span class="text-muted">Available</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section">
+    <h2 class="section-title">Quick Actions</h2>
+    <div class="quick-actions-grid">
+        <a href="/models" class="quick-action-card">
+            <div class="qa-icon pull">
+                <i class="fa-solid fa-download"></i>
+            </div>
+            <div class="qa-content">
+                <h3>Pull a Model</h3>
+                <p>Download models from the Ollama library</p>
+            </div>
+            <i class="fa-solid fa-chevron-right qa-arrow"></i>
+        </a>
+
+        <a href="/chat" class="quick-action-card">
+            <div class="qa-icon chat">
+                <i class="fa-solid fa-comments"></i>
+            </div>
+            <div class="qa-content">
+                <h3>Start Chatting</h3>
+                <p>Chat with your installed models</p>
+            </div>
+            <i class="fa-solid fa-chevron-right qa-arrow"></i>
+        </a>
+
+        <a href="/models" class="quick-action-card">
+            <div class="qa-icon create">
+                <i class="fa-solid fa-plus"></i>
+            </div>
+            <div class="qa-content">
+                <h3>Create Model</h3>
+                <p>Create a custom model from a Modelfile</p>
+            </div>
+            <i class="fa-solid fa-chevron-right qa-arrow"></i>
+        </a>
+
+        <a href="/system" class="quick-action-card">
+            <div class="qa-icon system">
+                <i class="fa-solid fa-server"></i>
+            </div>
+            <div class="qa-content">
+                <h3>System Info</h3>
+                <p>View Ollama server details</p>
+            </div>
+            <i class="fa-solid fa-chevron-right qa-arrow"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Recent Models -->
+<div class="section">
+    <div class="section-header">
+        <h2 class="section-title">Installed Models</h2>
+        <a href="/models" class="btn btn-sm btn-ghost">
+            View All <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+    <div class="models-grid" id="recentModels">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Loading models...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

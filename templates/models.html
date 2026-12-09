@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Models - Ollama Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Models</h1>
+        <p>Manage your Ollama models</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline" id="showPullModal">
+            <i class="fa-solid fa-download"></i> Pull Model
+        </button>
+        <button class="btn btn-primary" id="showCreateModal">
+            <i class="fa-solid fa-plus"></i> Create Model
+        </button>
+    </div>
+</div>
+
+<!-- Search / Toolbar -->
+<div class="toolbar">
+    <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" class="form-control" id="searchInput"
+               placeholder="Search models by name or tag..." autocomplete="off">
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="loadModels()">
+        <i class="fa-solid fa-rotate"></i> Reload
+    </button>
+</div>
+
+<!-- Loading -->
+<div class="loading-spinner" id="loading">
+    <div class="spinner"></div>
+    <p>Loading models...</p>
+</div>
+
+<!-- Empty State -->
+<div class="empty-state" id="emptyState">
+    <i class="fa-solid fa-cube"></i>
+    <h3>No models installed</h3>
+    <p>Pull a model from the Ollama library to get started.</p>
+</div>
+
+<!-- Model List -->
+<div class="models-container">
+    <div class="models-grid" id="modelsGrid"></div>
+</div>
+
+<!-- Pull Model Modal -->
+<div class="modal-overlay" id="pullModelModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Pull Model</h3>
+            <button class="modal-close" type="button">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label" for="pullModelName">Model name</label>
+                <input type="text" class="form-control" id="pullModelName"
+                       placeholder="e.g. llama3.2:3b" autocomplete="off">
+                <span class="form-hint">Browse the library at ollama.com/library</span>
+            </div>
+            <div class="pull-progress" id="pullProgress">
+                <div class="spinner" id="pullProgressSpinner"></div>
+                <span class="pull-status pull-status-info" id="pullProgressText">Starting...</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost modal-close" type="button">Close</button>
+            <button class="btn btn-primary" id="pullModelBtn">
+                <i class="fa-solid fa-download"></i> Pull
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Create Model Modal -->
+<div class="modal-overlay" id="createModelModal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3 class="modal-title">Create Model from Modelfile</h3>
+            <button class="modal-close" type="button">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label" for="createTemplateName">New model name</label>
+                <input type="text" class="form-control" id="createTemplateName"
+                       placeholder="e.g. my-assistant:v1" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateFrom">Base model (FROM)</label>
+                <select class="form-control" id="createTemplateFrom">
+                    <option value="">Select a base model...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateSystem">System prompt</label>
+                <textarea class="form-control" id="createTemplateSystem" rows="3"
+                          placeholder="You are a helpful assistant..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateTemplate">Template</label>
+                <textarea class="form-control" id="createTemplateTemplate" rows="3"
+                          placeholder="Optional prompt template"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateParams">Parameters</label>
+                <input type="text" class="form-control" id="createTemplateParams"
+                       placeholder="e.g. temperature 0.7">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateFormat">Output format</label>
+                <input type="text" class="form-control" id="createTemplateFormat"
+                       placeholder="e.g. json (leave blank for text)">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateLicense">License</label>
+                <input type="text" class="form-control" id="createTemplateLicense" placeholder="e.g. MIT">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="createTemplateContent">Extra Modelfile content</label>
+                <textarea class="form-control" id="createTemplateContent" rows="3"
+                          placeholder="Appended to the generated Modelfile"></textarea>
+            </div>
+            <div class="pull-progress" id="createModelProgress">
+                <div class="spinner"></div>
+                <span class="pull-status pull-status-info" id="createModelContent">Creating...</span>
+            </div>
+            <div class="form-error" id="createModelError"></div>
+            <div class="form-success" id="createModelSuccess"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost modal-close" type="button">Cancel</button>
+            <button class="btn btn-primary" id="createModelBtn">
+                <i class="fa-solid fa-plus"></i> Create
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/models.js"></script>
+{% endblock %}
