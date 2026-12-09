@@ -12,8 +12,13 @@ sent anywhere except to the Ollama server you configure.
 - **No server-side storage.** The FastAPI process keeps no database, no cookies and no
   log of prompts or responses.
 - **No personal data is committed to this repository.** The only identity detail in the
-  code is the author credit (`SamWijayarathne`), which is public project attribution and
-  is intentionally fixed — see [Attribution](README.md#attribution).
+  code is the sidebar footer credit (`SamWijayarathne`), which is public project
+  attribution and is intentionally fixed — see
+  [Attribution](README.md#attribution). The author name shown everywhere else
+  (sidebar lockup, welcome banner, System page, API docs) also defaults to
+  `SamWijayarathne`, but operators can change it with `DASHBOARD_AUTHOR` /
+  `DASHBOARD_AUTHOR_URL`, so a deployment only exposes identity data its operator
+  chose to publish.
 
 ## What the app exposes
 
@@ -38,10 +43,13 @@ at the local copies.
 
 ## Outbound links
 
-The in-app author credit links to `https://github.com/samwijayarathne` and to the
-project repository. Both open in a new tab with `rel="noopener noreferrer"`, so the
-dashboard passes no referrer, no window handle and no query data to GitHub — nothing is
-sent unless you click one of those links. There are no analytics or tracking pixels.
+The sidebar footer credit links to the project repository and to
+`https://github.com/samwijayarathne`. It is the only fixed link pair; the maintainer link
+on the System page and the contact/license links in `/docs` follow `DASHBOARD_AUTHOR_URL`
+and `DASHBOARD_REPO_URL`. All of them open in a new tab with
+`rel="noopener noreferrer"`, so the dashboard passes no referrer, no window handle and no
+query data — nothing is sent unless you click one of those links. There are no analytics
+or tracking pixels.
 
 ## Reporting accidental data
 

@@ -55,35 +55,51 @@ Everything is configured through environment variables (see `config.py`):
 | `SERVER_HOST` | `127.0.0.1` | Bind address (loopback only unless you opt in) |
 | `SERVER_PORT` | `8080` | Bind port |
 | `DASHBOARD_VERSION` | `1.0.0` | Version shown in the UI |
+| `DASHBOARD_AUTHOR` | `SamWijayarathne` | Name in the sidebar lockup, welcome banner, System page and API docs (**not** the footer) |
+| `DASHBOARD_AUTHOR_URL` | `https://github.com/samwijayarathne` | Link behind the maintainer name on the System page and in the API docs |
+| `DASHBOARD_REPO_URL` | `https://github.com/samwijayarathne/OllamaDashboard` | Repository used by the API docs license link |
 | `CORS_ORIGINS` | `http://localhost:8080,http://127.0.0.1:8080,http://[::1]:8080` | Comma-separated origins allowed to call the API |
 
-There is **no** environment variable for the author credit — see [Attribution](#attribution).
+Everything except the sidebar footer credit can be changed at runtime — see
+[Attribution](#attribution) for which surface reads which variable.
 
 ## Attribution
 
-The author credit is part of the project and is **fixed**. It appears in five places:
+The **sidebar footer** is the original author's credit and is **fixed**. Every other
+branding surface is **editable** through the environment.
 
-| Where | Rendered as | Links to |
+| Where | Rendered as | Source |
 | --- | --- | --- |
-| Sidebar header lockup | **Ollama** / *BY SAMWIJAYARATHNE* | — |
-| Welcome banner (Dashboard) | `BUILT BY SAMWIJAYARATHNE` badge | — |
-| Sidebar footer | `Ollama Dashboard v1.0.0 · by SamWijayarathne` | `Ollama Dashboard` → repository, name → GitHub profile |
-| System → Configuration | `Maintainer: SamWijayarathne` | GitHub profile |
-| OpenAPI metadata (`/docs`) | description, contact and license | GitHub profile / repository `LICENSE` |
+| Sidebar header lockup | **Ollama** / *BY author* | `DASHBOARD_AUTHOR` |
+| Welcome banner (Dashboard) | `BUILT BY AUTHOR` badge | `DASHBOARD_AUTHOR` |
+| System → Configuration | `Maintainer: author` | `DASHBOARD_AUTHOR`, `DASHBOARD_AUTHOR_URL` |
+| OpenAPI metadata (`/docs`) | description, contact and license | `DASHBOARD_AUTHOR`, `DASHBOARD_AUTHOR_URL`, `DASHBOARD_REPO_URL` |
+| **Sidebar footer** | `Ollama Dashboard v1.0.0 · by SamWijayarathne` | **fixed — not configurable** |
 
-The sidebar footer is deliberately a **single, non-wrapping line** (`templates/base.html`
-plus `.sidebar-brand` / `.sidebar-credit` in `static/css/style.css`), so it always reads
-as one sentence inside the 260 px sidebar instead of splitting into a title line and a
-version line: `Ollama Dashboard v1.0.0 · by SamWijayarathne`, where "Ollama Dashboard"
-links to the repository, the author name links to the GitHub profile, and the version in
-between comes from `DASHBOARD_VERSION`.
+The footer is a single, non-wrapping line (`templates/base.html` plus `.sidebar-brand` /
+`.sidebar-credit` in `static/css/style.css`), so it always reads as one sentence inside
+the 260 px sidebar instead of splitting into a title line and a version line.
+"Ollama Dashboard" links to the project repository and the name links to the author's
+GitHub profile.
 
-It is defined in exactly one place — `AUTHOR_NAME`, `AUTHOR_HANDLE`,
-`AUTHOR_GITHUB_URL` and `PROJECT_REPO_URL` in `config.py` — and exposed as read-only
-properties (`settings.dashboard_author`, `settings.dashboard_author_url`,
-`settings.dashboard_repo_url`). No environment variable, CLI flag or constructor
-argument can override it: there is deliberately no `DASHBOARD_AUTHOR` or
-`DASHBOARD_REPO_URL` setting, so forks always keep the credit visible.
+Its three values come from read-only properties in `config.py` — `credit_author`,
+`credit_author_url`, `credit_repo_url`, backed by the `AUTHOR_NAME`,
+`AUTHOR_GITHUB_URL` and `PROJECT_REPO_URL` constants. There is no environment variable
+and no setter for them, so `DASHBOARD_AUTHOR` cannot change or remove the footer credit.
+The version in the footer still follows `DASHBOARD_VERSION`.
+
+Rebrand everything else without touching templates:
+
+```bash
+DASHBOARD_AUTHOR="Your Name" \
+DASHBOARD_AUTHOR_URL="https://github.com/you" \
+DASHBOARD_REPO_URL="https://github.com/you/ollama-dashboard" \
+python main.py
+```
+
+The lockup then reads *BY YOUR NAME*, the banner `BUILT BY YOUR NAME`, the System page
+`Maintainer: Your Name`, and `/docs` shows your contact — while the footer keeps
+crediting **SamWijayarathne**.
 
 ## Privacy
 
@@ -123,8 +139,9 @@ static/js/            Per-page vanilla JS (dashboard, models, chat, system, util
 
 ## License
 
-[MIT](LICENSE) © SamWijayarathne — use it, fork it and extend it. The in-app author
-credit is fixed and stays visible on forks (see [Attribution](#attribution)).
+[MIT](LICENSE) © SamWijayarathne — use it, fork it and rebrand it (see
+[Attribution](#attribution)). The sidebar footer credit is the one fixed surface and
+stays visible on forks.
 
 ---
 

@@ -53,9 +53,9 @@
                     <span class="status-dot"></span>
                     <span class="status-text">Checking...</span>
                 </div>
-                {# Attribution is fixed in config.py; it is not configurable. #}
+                {# Fixed footer credit: not configurable (see config.py). #}
                 <p class="sidebar-brand">
-                    <a class="sidebar-credit-link" href="{{ settings.dashboard_repo_url }}" target="_blank" rel="noopener noreferrer">Ollama Dashboard</a> <span class="sidebar-credit">v{{ settings.dashboard_version }} · by <a href="{{ settings.dashboard_author_url }}" target="_blank" rel="noopener noreferrer">{{ settings.dashboard_author }}</a></span>
+                    <a class="sidebar-credit-link" href="{{ settings.credit_repo_url }}" target="_blank" rel="noopener noreferrer">Ollama Dashboard</a> <span class="sidebar-credit">v{{ settings.dashboard_version }} · by <a href="{{ settings.credit_author_url }}" target="_blank" rel="noopener noreferrer">{{ settings.credit_author }}</a></span>
                 </p>
             </div>
         </aside>
