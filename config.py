@@ -1,4 +1,5 @@
 import os
+import shlex
 from dataclasses import dataclass, field
 
 # Single source of truth for the dashboard version.
@@ -35,6 +36,35 @@ def _env_list(name: str, default: list) -> list:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    """Parse a boolean environment variable (1/true/yes/on)."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _env_args(name: str, default: list) -> list:
+    """Parse a shell-style argument list (supports quoted arguments)."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return list(default)
+    try:
+        return shlex.split(raw)
+    except ValueError:
+        return raw.split()
+
+
+# Ollama image models that are published as Apple MLX checkpoints only. Pulling
+# them on Linux/AMD fails because Ollama needs the MLX runtime; the dashboard
+# intercepts them and points the user at the stable-diffusion.cpp backend
+# instead. Override with SD_MLX_ONLY_MODELS="x/flux2-klein,x/z-image-turbo".
+DEFAULT_MLX_ONLY_MODELS = [
+    "x/z-image-turbo",
+    "x/flux2-klein",
+]
+
+
 @dataclass
 class Settings:
     """Application settings.
@@ -58,6 +88,57 @@ class Settings:
     cors_origins: list = field(
         default_factory=lambda: _env_list("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
     )
+
+    # --- Image generation (stable-diffusion.cpp / Vulkan) -----------------
+    # Used for GGUF text-to-image models (Z-Image Turbo, FLUX.2 Klein, ...)
+    # because Ollama's image models are MLX-only and cannot run on Linux/AMD.
+    # Every path is optional: an empty value means auto-discovery.
+    sd_server_url: str = os.getenv("SD_SERVER_URL", "http://127.0.0.1:1234")
+    sd_server_bin: str = os.getenv("SD_SERVER_BIN", "")
+    sd_model_dir: str = os.getenv("SD_MODEL_DIR", "")
+    sd_diffusion_model: str = os.getenv("SD_DIFFUSION_MODEL", "")
+    sd_llm: str = os.getenv("SD_LLM", "")
+    sd_vae: str = os.getenv("SD_VAE", "")
+    sd_extra_args: list = field(
+        default_factory=lambda: _env_args(
+            "SD_EXTRA_ARGS", ["--attn-type", "diffusion=flash"]
+        )
+    )
+    sd_timeout: float = float(os.getenv("SD_TIMEOUT", "600"))
+    sd_autostart: bool = _env_bool("SD_AUTOSTART", True)
+    # Where generated PNGs are written; empty means <repo>/data/generated.
+    sd_output_dir: str = os.getenv("SD_OUTPUT_DIR", "")
+    sd_mlx_only_models: list = field(
+        default_factory=lambda: _env_list("SD_MLX_ONLY_MODELS", DEFAULT_MLX_ONLY_MODELS)
+    )
+
+    # --- Video generation (stable-diffusion.cpp native vid_gen) ------------
+    # Video models (Wan 2.x, LTX-2, HunyuanVideo, ...) share the sd-server
+    # binary and SD_SERVER_URL with image generation but use their own weights.
+    # Every path is optional: an empty value means auto-discovery of
+    # video-looking model folders under ~/models (or SD_MODEL_DIR when set).
+    sd_video_model_dir: str = os.getenv("SD_VIDEO_MODEL_DIR", "")
+    sd_video_diffusion_model: str = os.getenv("SD_VIDEO_DIFFUSION_MODEL", "")
+    sd_video_t5xxl: str = os.getenv("SD_VIDEO_T5XXL", "")
+    sd_video_llm: str = os.getenv("SD_VIDEO_LLM", "")
+    sd_video_vae: str = os.getenv("SD_VIDEO_VAE", "")
+    sd_video_high_noise_model: str = os.getenv("SD_VIDEO_HIGH_NOISE_MODEL", "")
+    sd_video_embeddings_connectors: str = os.getenv(
+        "SD_VIDEO_EMBEDDINGS_CONNECTORS", ""
+    )
+    sd_video_audio_vae: str = os.getenv("SD_VIDEO_AUDIO_VAE", "")
+    # Empty means SD_EXTRA_ARGS is reused for video as well.
+    sd_video_extra_args: list = field(
+        default_factory=lambda: _env_args("SD_VIDEO_EXTRA_ARGS", [])
+    )
+    sd_video_timeout: float = float(os.getenv("SD_VIDEO_TIMEOUT", "1800"))
+    # Where generated videos are written; empty means <repo>/data/generated/videos.
+    sd_video_output_dir: str = os.getenv("SD_VIDEO_OUTPUT_DIR", "")
+    # Where the Videos page saves weights downloaded from the dashboard. Empty
+    # writes to SD_VIDEO_MODEL_DIR / SD_MODEL_DIR when set, otherwise ~/models.
+    sd_download_dir: str = os.getenv("SD_DOWNLOAD_DIR", "")
+    # Downloads only start on an explicit click; false hides and blocks them.
+    sd_allow_downloads: bool = _env_bool("SD_ALLOW_DOWNLOADS", True)
 
     def __post_init__(self):
         if not self.cors_origins:

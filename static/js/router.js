@@ -17,6 +17,8 @@
     "/": { script: "/static/js/dashboard.js", refresh: "refreshDashboard" },
     "/models": { script: "/static/js/models.js", refresh: "loadModels" },
     "/chat": { script: "/static/js/chat.js", refresh: null },
+    "/images": { script: "/static/js/images.js", refresh: "refreshImages" },
+    "/videos": { script: "/static/js/videos.js", refresh: "refreshVideos" },
     "/system": { script: "/static/js/system.js", refresh: "refreshSystem" },
   };
 
@@ -53,10 +55,19 @@
     if (sidebar) sidebar.classList.remove("open");
   }
 
+  /** Append the page's asset version so lazy controllers are never stale. */
+  function assetUrl(src) {
+    if (!src) return src;
+    const meta = document.querySelector('meta[name="asset-version"]');
+    const version = meta && meta.getAttribute("content");
+    if (!version) return src;
+    return src + (src.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(version);
+  }
+
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = src;
+      script.src = assetUrl(src);
       script.async = false;
       script.onload = () => resolve();
       script.onerror = () => reject(new Error("Failed to load " + src));

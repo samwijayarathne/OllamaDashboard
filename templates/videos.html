@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Videos - Ollama Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Videos</h1>
+        <p>Generate short videos locally with stable-diffusion.cpp (vid_gen async jobs)</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline" id="videoStopServerBtn" onclick="window.stopVideoServer()" style="display:none;">
+            <i class="fa-solid fa-stop"></i> Stop backend
+        </button>
+        <button class="btn btn-outline" id="refreshVideosBtn" onclick="window.refreshVideos()">
+            <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Backend status banner -->
+<div class="video-status-banner" id="videoStatusBanner">
+    <div class="loading-spinner video-status-loading" id="videoStatusLoading">
+        <div class="spinner"></div>
+        <p>Checking video backend...</p>
+    </div>
+    <div class="video-status-body" id="videoStatusBody" style="display:none;">
+        <div class="video-status-head">
+            <span class="status-dot" id="videoStatusDot"></span>
+            <strong id="videoStatusTitle">Video backend</strong>
+            <span class="video-status-tag" id="videoStatusTag"></span>
+        </div>
+        <p class="video-status-detail" id="videoStatusDetail"></p>
+        <ul class="video-status-hints" id="videoStatusHints"></ul>
+    </div>
+</div>
+
+<!-- Model weight downloads -->
+<section class="video-downloads" id="videoDownloadsSection" style="display:none;">
+    <div class="section-header">
+        <h2 class="section-title"><i class="fa-solid fa-cloud-arrow-down"></i> Model weights</h2>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="window.refreshVideoDownloads()">
+            <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+    </div>
+    <p class="video-download-hint" id="videoDownloadsHint"></p>
+    <div class="video-download-list" id="videoDownloadsList"></div>
+</section>
+
+<div class="video-layout">
+    <!-- Prompt / parameters form -->
+    <section class="video-panel">
+        <h2 class="section-title">Generate</h2>
+        <form id="videoForm" autocomplete="off">
+            <div class="form-group">
+                <label for="videoProfile">Model profile</label>
+                <select id="videoProfile" class="form-control">
+                    <option value="">Auto (detect from loaded model)</option>
+                </select>
+                <span class="form-hint" id="videoProfileHint">
+                    Profiles only seed the defaults below. The weights sd-server loads
+                    (SD_VIDEO_*) decide what the backend can actually run.
+                </span>
+            </div>
+            <div class="form-group">
+                <label for="videoPrompt">Prompt</label>
+                <textarea id="videoPrompt" class="form-control" rows="4"
+                          placeholder="A red fox trotting through snow, cinematic lighting, slow camera push in..."
+                          required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="videoNegativePrompt">Negative prompt</label>
+                <textarea id="videoNegativePrompt" class="form-control" rows="2"
+                          placeholder="blurry, low quality, distorted, watermark"></textarea>
+            </div>
+            <div class="video-form-grid">
+                <div class="form-group">
+                    <label for="videoWidth">Width</label>
+                    <input type="number" id="videoWidth" class="form-control"
+                           value="768" min="64" max="2048" step="16">
+                </div>
+                <div class="form-group">
+                    <label for="videoHeight">Height</label>
+                    <input type="number" id="videoHeight" class="form-control"
+                           value="512" min="64" max="2048" step="16">
+                </div>
+                <div class="form-group">
+                    <label for="videoFrames">Frames</label>
+                    <input type="number" id="videoFrames" class="form-control"
+                           value="33" min="1" max="1024" step="4">
+                </div>
+                <div class="form-group">
+                    <label for="videoFps">FPS</label>
+                    <input type="number" id="videoFps" class="form-control"
+                           value="16" min="1" max="120" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="videoSteps">Steps</label>
+                    <input type="number" id="videoSteps" class="form-control"
+                           value="20" min="1" max="100" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="videoCfg">CFG scale</label>
+                    <input type="number" id="videoCfg" class="form-control"
+                           value="5" min="0" max="20" step="0.1">
+                </div>
+                <div class="form-group" id="videoFlowShiftGroup">
+                    <label for="videoFlowShift">Flow shift</label>
+                    <input type="number" id="videoFlowShift" class="form-control"
+                           value="5" min="0" max="100" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="videoSampler">Sampler</label>
+                    <select id="videoSampler" class="form-control">
+                        <option value="euler" selected>euler</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="videoSeed">Seed</label>
+                    <input type="number" id="videoSeed" class="form-control"
+                           placeholder="Random" min="-1" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="videoFormat">Output format</label>
+                    <select id="videoFormat" class="form-control">
+                        <option value="webm" selected>webm</option>
+                        <option value="mp4">mp4</option>
+                        <option value="avi">avi</option>
+                        <option value="webp">webp</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" id="videoInitGroup">
+                <label for="videoInitImage">Start image (optional, image-to-video)</label>
+                <input type="file" id="videoInitImage" class="form-control" accept="image/*">
+                <div class="video-init-preview" id="videoInitPreview" style="display:none;">
+                    <img id="videoInitThumb" alt="Start image preview">
+                    <div class="video-init-meta">
+                        <span id="videoInitName"></span>
+                        <button type="button" class="btn btn-sm btn-outline" id="videoInitClearBtn">
+                            <i class="fa-solid fa-xmark"></i> Remove
+                        </button>
+                    </div>
+                </div>
+                <span class="form-hint">
+                    Sent as the first frame for models that support image conditioning
+                    (Wan 2.2 TI2V, LTX). PNG or JPEG, up to 15 MB.
+                </span>
+            </div>
+            <div class="form-group">
+                <span class="form-label">Quick sizes</span>
+                <div class="size-presets" id="videoSizePresets">
+                    <button type="button" class="btn btn-sm btn-outline" data-width="1280" data-height="720">1280 × 720</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="1280" data-height="704">1280 × 704</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="768" data-height="512">768 × 512</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="832" data-height="480">832 × 480</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="512" data-height="512">512 × 512</button>
+                </div>
+                <span class="form-hint" id="videoConstraintHint">
+                    Video diffusion is much heavier than image generation: 33 frames at
+                    768 × 512 already needs several GB of VRAM and minutes on a GPU.
+                    Start small to verify the setup.
+                </span>
+            </div>
+            <div class="form-error" id="videoError"></div>
+            <div class="video-progress" id="videoProgress">
+                <div class="spinner"></div>
+                <div class="video-progress-body">
+                    <span id="videoProgressText">Queuing video job...</span>
+                    <div class="video-progress-track">
+                        <div class="video-progress-fill" id="videoProgressFill"></div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-danger" id="videoCancelBtn" style="display:none;"
+                        onclick="window.cancelVideoJob()">
+                    <i class="fa-solid fa-ban"></i> Cancel
+                </button>
+            </div>
+            <button type="submit" class="btn btn-primary" id="videoGenerateBtn">
+                <i class="fa-solid fa-clapperboard"></i> Generate video
+            </button>
+        </form>
+    </section>
+    <!-- Latest result -->
+    <section class="video-panel">
+        <div class="section-header">
+            <h2 class="section-title">Result</h2>
+        </div>
+        <div class="video-result" id="videoResult">
+            <div class="empty-state video-result-empty" id="videoResultEmpty">
+                <i class="fa-solid fa-film"></i>
+                <h3>No video yet</h3>
+                <p>Describe a scene and press Generate. Loading the video weights the first time can take minutes.</p>
+            </div>
+            <div class="video-result-content" id="videoResultContent" style="display:none;">
+                <div class="video-result-frame">
+                    <video id="videoResultVideo" controls playsinline preload="metadata"></video>
+                    <img id="videoResultImage" alt="Generated video preview" style="display:none;">
+                </div>
+                <div class="video-result-meta" id="videoResultMeta"></div>
+                <div class="video-result-actions">
+                    <a class="btn btn-secondary btn-sm" id="videoDownloadLink" download>
+                        <i class="fa-solid fa-download"></i> Download
+                    </a>
+                    <button class="btn btn-outline btn-sm" type="button" id="videoReusePromptBtn">
+                        <i class="fa-solid fa-rotate-left"></i> Reuse prompt
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Saved outputs -->
+<section class="section video-gallery-section">
+    <div class="section-header">
+        <h2 class="section-title">Recent videos</h2>
+        <button class="btn btn-ghost btn-sm" onclick="window.loadVideoGallery()">
+            <i class="fa-solid fa-rotate"></i> Reload
+        </button>
+    </div>
+    <div class="loading-spinner" id="videoGalleryLoading" style="display:none;">
+        <div class="spinner"></div>
+        <p>Loading videos...</p>
+    </div>
+    <div class="video-gallery" id="videoGallery"></div>
+    <div class="empty-state video-gallery-empty" id="videoGalleryEmpty">
+        <i class="fa-solid fa-clapperboard"></i>
+        <h3>No saved videos</h3>
+        <p>Generated clips are stored locally in the dashboard's video output directory.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/videos.js?v={{ asset_version }}"></script>
+{% endblock %}

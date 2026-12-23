@@ -177,6 +177,88 @@
       return request("/info");
     },
 
+    // ─────────────── Image generation (stable-diffusion.cpp) ───────────────
+
+    async imageStatus() {
+      return request("/image/status");
+    },
+
+    async imageGenerate(payload) {
+      return request("/image/generate", jsonInit("POST", payload));
+    },
+
+    async imageOutputs() {
+      const data = await request("/image/outputs");
+      return data.images || [];
+    },
+
+    async deleteImageOutput(filename) {
+      return request("/image/outputs/" + encodeURIComponent(filename), {
+        method: "DELETE",
+      });
+    },
+
+    async stopImageServer() {
+      return request("/image/server/stop", jsonInit("POST", {}));
+    },
+
+    // ─────────────── Video generation (stable-diffusion.cpp vid_gen) ───────────────
+
+    async videoStatus() {
+      return request("/video/status");
+    },
+
+    async videoModels() {
+      return request("/video/models");
+    },
+
+    async videoGenerate(payload) {
+      return request("/video/generate", jsonInit("POST", payload));
+    },
+
+    async videoJobs() {
+      const data = await request("/video/jobs");
+      return data.jobs || [];
+    },
+
+    async videoJob(jobId) {
+      return request("/video/jobs/" + encodeURIComponent(jobId));
+    },
+
+    async cancelVideoJob(jobId) {
+      return request("/video/jobs/" + encodeURIComponent(jobId) + "/cancel", jsonInit("POST", {}));
+    },
+
+    async videoOutputs() {
+      const data = await request("/video/outputs");
+      return data.videos || [];
+    },
+
+    async deleteVideoOutput(filename) {
+      return request("/video/outputs/" + encodeURIComponent(filename), {
+        method: "DELETE",
+      });
+    },
+
+    async stopVideoServer() {
+      return request("/video/server/stop", jsonInit("POST", {}));
+    },
+
+    async videoDownloads() {
+      return request("/video/downloads");
+    },
+
+    async startVideoDownload(packId) {
+      return request("/video/downloads", jsonInit("POST", { pack_id: packId }));
+    },
+
+    async cancelVideoDownload(jobId) {
+      return request(
+        "/video/downloads/" + encodeURIComponent(jobId) + "/cancel",
+        jsonInit("POST", {})
+      );
+    },
+
     /** Pull a model, calling onStatus(text, payload) for each progress event. */
     async pull(name, onStatus) {
       await streamSse("/models/pull", { name }, (payload) => {
@@ -254,6 +336,10 @@
           window.refreshDashboard();
         } else if (active === "/models" && typeof window.loadModels === "function") {
           window.loadModels();
+        } else if (active === "/images" && typeof window.refreshImages === "function") {
+          window.refreshImages();
+        } else if (active === "/videos" && typeof window.refreshVideos === "function") {
+          window.refreshVideos();
         } else if (active === "/system" && typeof window.refreshSystem === "function") {
           window.refreshSystem();
         }

@@ -1,6 +1,7 @@
 """Ollama Dashboard - FastAPI Application Entry Point."""
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,13 +9,22 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from config import settings
+from ollama_api.image_service import image_service
 from ollama_api.routes import router as api_router
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Release the managed stable-diffusion.cpp server when the app exits."""
+    yield
+    await image_service.shutdown()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Ollama Dashboard",
     description=(
         "A dashboard for managing and chatting with local Ollama models. "
@@ -50,9 +60,25 @@ if not os.path.exists(STATIC_DIR):
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+def _asset_version() -> str:
+    """Cache-busting token derived from the newest file under static/."""
+    newest = 0
+    for root, _dirs, files in os.walk(STATIC_DIR):
+        for filename in files:
+            try:
+                newest = max(newest, os.stat(os.path.join(root, filename)).st_mtime_ns)
+            except OSError:
+                continue
+    return str(newest)
+
+
 def render(request: Request, name: str):
     """Render a Jinja template with the request context."""
-    return templates.TemplateResponse(request=request, name=name, context={"settings": settings})
+    return templates.TemplateResponse(
+        request=request,
+        name=name,
+        context={"settings": settings, "asset_version": _asset_version()},
+    )
 
 
 # --- Page Routes ---
@@ -79,6 +105,18 @@ async def chat_page(request: Request):
 async def system_page(request: Request):
     """System information page."""
     return render(request, "system.html")
+
+
+@app.get("/images")
+async def images_page(request: Request):
+    """Image generation page (stable-diffusion.cpp / Vulkan backend)."""
+    return render(request, "images.html")
+
+
+@app.get("/videos")
+async def videos_page(request: Request):
+    """Video generation page (stable-diffusion.cpp vid_gen async jobs)."""
+    return render(request, "videos.html")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,21 @@ sent anywhere except to the Ollama server you configure.
   them. They never leave your machine.
 - **No server-side storage.** The FastAPI process keeps no database, no cookies and no
   log of prompts or responses.
+- **Generated images** (Images page) are written as PNG files to `data/generated/`
+  (gitignored, override with `SD_OUTPUT_DIR`) and served only by the dashboard. The
+  `sd-server` process log lives in `data/logs/sd-server.log`. Deleting an image in the
+  gallery removes the file from disk; nothing is uploaded anywhere.
+- **Generated videos** (Videos page) are written as WebM/MP4/AVI/WebP files to
+  `data/generated/videos/` (gitignored, override with `SD_VIDEO_OUTPUT_DIR`) and served
+  only by the dashboard. Video job records (prompt, parameters, progress) live in the
+  dashboard process memory only and disappear when it restarts; the saved clips stay
+  until you delete them in the gallery. Deleting a clip removes the file from disk;
+  nothing is uploaded anywhere.
+- **Downloaded model weights** (Videos page → Model weights) are written to the local
+  model folder (`~/models/<pack>/`, or `SD_VIDEO_MODEL_DIR` / `SD_DOWNLOAD_DIR`) with
+  `.part` files while a transfer is in progress. Download progress lives in the
+  dashboard process memory only; cancelling or failing keeps the `.part` file so a
+  retry can resume from it.
 - **No personal data is committed to this repository.** The only identity detail in the
   code is the sidebar footer credit (`SamWijayarathne`), which is public project
   attribution and is intentionally fixed — see
@@ -30,16 +45,25 @@ sent anywhere except to the Ollama server you configure.
   is limited to loopback origins. Only set `SERVER_HOST=0.0.0.0` / `CORS_ORIGINS` on a
   trusted network: the dashboard has **no authentication**.
 - Ollama itself is contacted at `OLLAMA_HOST` (default `http://localhost:11434`).
+- Image and video generation talk to a local stable-diffusion.cpp server at
+  `SD_SERVER_URL` (default `http://127.0.0.1:1234`). The dashboard can start that server
+  itself with the local weight files you provide; prompts, start images and generated
+  images or videos stay on your machine.
 
 ## Third-party requests
 
-The pages load Font Awesome, highlight.js and marked from public CDNs
-(`cdnjs.cloudflare.com`, `cdn.jsdelivr.net`), so opening the dashboard makes requests to
-those CDNs and shares your IP with them, exactly as any CDN-backed website does.
+The dashboard loads nothing from a CDN: Font Awesome 6.5.1 and highlight.js 11.9.0 are
+vendored under `static/vendor/` (including their licenses), and Markdown rendering is
+handled locally by `utils.js`. The pages load no remote scripts, stylesheets, fonts or
+images, so normal use works fully offline and opening the dashboard shares no data or
+IP address with third parties.
 
-If you need a fully offline / no-third-party install, download those assets and serve
-them from `static/`, then point the `<link>` / `<script>` tags in `templates/base.html`
-at the local copies.
+The one opt-in exception is the **Model weights** panel on the Videos page: clicking
+**Download** makes the dashboard fetch the listed weight files over HTTPS directly from
+`huggingface.co` (`off-grid-ai/Wan2.1-T2V-1.3B-GGUF` and
+`off-grid-ai/Video-Companions-GGUF`). The request carries only the file download itself
+— no prompts, usage data or identifiers — and nothing is fetched until you click.
+Setting `SD_ALLOW_DOWNLOADS=false` disables this feature completely.
 
 ## Outbound links
 

@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Ollama Dashboard{% endblock %}</title>
+    <meta name="asset-version" content="{{ asset_version }}">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
-    <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/vendor/highlight/atom-one-dark.min.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css?v={{ asset_version }}">
+    <script src="/static/vendor/highlight/highlight.min.js?v={{ asset_version }}"></script>
+    <script src="/static/vendor/highlight/python.min.js?v={{ asset_version }}"></script>
+    <script src="/static/vendor/highlight/javascript.min.js?v={{ asset_version }}"></script>
     {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -42,6 +42,14 @@
                 <a href="/chat" class="nav-item {% if request.url.path == '/chat' %}active{% endif %}">
                     <i class="fa-solid fa-comments"></i>
                     <span>Chat</span>
+                </a>
+                <a href="/images" class="nav-item {% if request.url.path == '/images' %}active{% endif %}">
+                    <i class="fa-solid fa-image"></i>
+                    <span>Images</span>
+                </a>
+                <a href="/videos" class="nav-item {% if request.url.path == '/videos' %}active{% endif %}">
+                    <i class="fa-solid fa-film"></i>
+                    <span>Videos</span>
                 </a>
                 <a href="/system" class="nav-item {% if request.url.path == '/system' %}active{% endif %}">
                     <i class="fa-solid fa-server"></i>
@@ -102,9 +110,9 @@
         </div>
     </div>
 
-    <script src="/static/js/utils.js"></script>
-    <script src="/static/js/app.js"></script>
-    <script src="/static/js/router.js"></script>
+    <script src="/static/js/utils.js?v={{ asset_version }}"></script>
+    <script src="/static/js/app.js?v={{ asset_version }}"></script>
+    <script src="/static/js/router.js?v={{ asset_version }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

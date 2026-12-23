@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Images - Ollama Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Images</h1>
+        <p>Generate or edit images locally with stable-diffusion.cpp (Vulkan / CPU)</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline" id="imageStopServerBtn" onclick="window.stopImageServer()" style="display:none;">
+            <i class="fa-solid fa-stop"></i> Stop backend
+        </button>
+        <button class="btn btn-outline" id="refreshImagesBtn" onclick="window.refreshImages()">
+            <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Backend status banner -->
+<div class="image-status-banner" id="imageStatusBanner">
+    <div class="loading-spinner image-status-loading" id="imageStatusLoading">
+        <div class="spinner"></div>
+        <p>Checking image backend...</p>
+    </div>
+    <div class="image-status-body" id="imageStatusBody" style="display:none;">
+        <div class="image-status-head">
+            <span class="status-dot" id="imageStatusDot"></span>
+            <strong id="imageStatusTitle">Image backend</strong>
+            <span class="image-status-tag" id="imageStatusTag"></span>
+        </div>
+        <p class="image-status-detail" id="imageStatusDetail"></p>
+        <ul class="image-status-hints" id="imageStatusHints"></ul>
+    </div>
+</div>
+
+<div class="image-layout">
+    <!-- Prompt / parameters form -->
+    <section class="image-panel">
+        <h2 class="section-title">Generate</h2>
+        <form id="imageForm" autocomplete="off">
+            <div class="form-group">
+                <label for="imageModel">Model</label>
+                <select id="imageModel" class="form-control">
+                    <option value="">Auto (use the default model)</option>
+                </select>
+                <span class="form-hint" id="imageModelHint">
+                    Models are discovered from SD_MODEL_DIR or per-model folders under
+                    ~/models/. Picking a different model restarts the managed backend
+                    and reloads the weights on the next generation.
+                </span>
+            </div>
+            <div class="form-group" id="imageSourceGroup">
+                <label for="imageSourceInput">Edit a photo (optional)</label>
+                <input type="file" id="imageSourceInput" class="form-control" accept="image/png,image/jpeg">
+                <div class="image-source-preview" id="imageSourcePreview" style="display:none;">
+                    <img id="imageSourceThumb" alt="Source image preview">
+                    <div class="image-source-meta">
+                        <span id="imageSourceName"></span>
+                        <button type="button" class="btn btn-sm btn-outline" id="imageSourceClearBtn">
+                            <i class="fa-solid fa-xmark"></i> Remove
+                        </button>
+                    </div>
+                </div>
+                <div class="image-source-strength" id="imageStrengthGroup" style="display:none;">
+                    <div class="image-source-strength-head">
+                        <label for="imageDenoisingStrength">Denoising strength</label>
+                        <span class="range-value" id="imageDenoisingValue">0.65</span>
+                    </div>
+                    <input type="range" id="imageDenoisingStrength"
+                           min="0.05" max="1" step="0.05" value="0.65">
+                </div>
+                <span class="form-hint" id="imageSourceHint">
+                    Leave empty for text-to-image. Upload a PNG or JPEG (up to 15 MB) to
+                    edit it with your prompt using img2img. Lower denoising strength keeps
+                    more of the original photo; higher follows the prompt more closely.
+                </span>
+            </div>
+            <div class="form-group">
+                <label for="imagePrompt">Prompt</label>
+                <textarea id="imagePrompt" class="form-control" rows="4"
+                          placeholder="A cinematic photograph of a rain-slicked neon city at night..."
+                          required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="imageNegativePrompt">Negative prompt</label>
+                <textarea id="imageNegativePrompt" class="form-control" rows="2"
+                          placeholder="blurry, low quality, watermark"></textarea>
+            </div>
+            <div class="image-form-grid">
+                <div class="form-group">
+                    <label for="imageWidth">Width</label>
+                    <input type="number" id="imageWidth" class="form-control"
+                           value="512" min="64" max="2048" step="8">
+                </div>
+                <div class="form-group">
+                    <label for="imageHeight">Height</label>
+                    <input type="number" id="imageHeight" class="form-control"
+                           value="512" min="64" max="2048" step="8">
+                </div>
+                <div class="form-group">
+                    <label for="imageSteps">Steps</label>
+                    <input type="number" id="imageSteps" class="form-control"
+                           value="8" min="1" max="100" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="imageCfg">CFG scale</label>
+                    <input type="number" id="imageCfg" class="form-control"
+                           value="1" min="0" max="20" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="imageSeed">Seed</label>
+                    <input type="number" id="imageSeed" class="form-control"
+                           placeholder="Random" min="-1" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="imageBatch">Batch</label>
+                    <select id="imageBatch" class="form-control">
+                        <option value="1" selected>1 image</option>
+                        <option value="2">2 images</option>
+                        <option value="3">3 images</option>
+                        <option value="4">4 images</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <span class="form-label">Quick sizes</span>
+                <div class="size-presets" id="sizePresets">
+                    <button type="button" class="btn btn-sm btn-outline" data-width="512" data-height="512">512 × 512</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="768" data-height="768">768 × 768</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="512" data-height="768">512 × 768</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="768" data-height="512">768 × 512</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-width="1024" data-height="1024">1024 × 1024</button>
+                </div>
+                <span class="form-hint">Z-Image Turbo defaults: 512 × 512, 8 steps, CFG 1.0. Larger sizes take more VRAM and time; on integrated GPUs 1024 × 1024 can exhaust GPU memory — use 512 × 512 or 768 × 768.</span>
+            </div>
+            <div class="form-error" id="imageError"></div>
+            <div class="image-progress" id="imageProgress">
+                <div class="spinner"></div>
+                <span id="imageProgressText">Warming up the backend...</span>
+            </div>
+            <button type="submit" class="btn btn-primary" id="imageGenerateBtn">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span id="imageGenerateBtnLabel">Generate</span>
+            </button>
+        </form>
+    </section>
+
+    <!-- Latest result -->
+    <section class="image-panel">
+        <div class="section-header">
+            <h2 class="section-title">Result</h2>
+        </div>
+        <div class="image-result" id="imageResult">
+            <div class="empty-state image-result-empty" id="imageResultEmpty">
+                <i class="fa-solid fa-image"></i>
+                <h3>No image yet</h3>
+                <p>Describe what you want and press Generate. The first run loads the weights, so it takes longer.</p>
+            </div>
+            <div class="image-result-content" id="imageResultContent" style="display:none;">
+                <div class="image-result-hidden-note" id="imageResultHiddenNote">
+                    <i class="fa-solid fa-eye-slash"></i>
+                    <span>Generated image hidden. Press "Show images" to reveal it.</span>
+                </div>
+                <div class="image-result-frame">
+                    <img id="imageResultImg" alt="Generated image">
+                </div>
+                <div class="image-result-meta" id="imageResultMeta"></div>
+                <div class="image-result-actions">
+                    <a class="btn btn-secondary btn-sm" id="imageDownloadLink" download>
+                        <i class="fa-solid fa-download"></i> Download
+                    </a>
+                    <button class="btn btn-outline btn-sm" type="button" id="imageExpandBtn" disabled>
+                        <i class="fa-solid fa-expand"></i> Full screen
+                    </button>
+                    <button class="btn btn-outline btn-sm" type="button" id="imageReusePromptBtn">
+                        <i class="fa-solid fa-rotate-left"></i> Reuse prompt
+                    </button>
+                    <button class="btn btn-outline btn-sm" type="button" id="imageUseResultSourceBtn" disabled>
+                        <i class="fa-solid fa-pen-to-square"></i> Edit this image
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Saved outputs -->
+<section class="section image-gallery-section">
+    <div class="section-header">
+        <h2 class="section-title">Recent images</h2>
+        <div class="image-gallery-actions">
+            <button class="btn btn-ghost btn-sm" type="button" id="imageGalleryToggleBtn"
+                    aria-controls="imageGalleryBody" aria-expanded="true"
+                    title="Hide generated images">
+                <i class="fa-solid fa-eye" id="imageGalleryToggleIcon"></i>
+                <span id="imageGalleryToggleLabel">Hide images</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" id="albumOpenBtn"
+                    onclick="window.openImageAlbum()" disabled
+                    title="Browse saved images full screen">
+                <i class="fa-solid fa-expand"></i> Album view
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="window.loadImageGallery()">
+                <i class="fa-solid fa-rotate"></i> Reload
+            </button>
+        </div>
+    </div>
+    <div id="imageGalleryBody">
+        <div class="loading-spinner" id="imageGalleryLoading" style="display:none;">
+            <div class="spinner"></div>
+            <p>Loading images...</p>
+        </div>
+        <div class="image-gallery" id="imageGallery"></div>
+        <div class="empty-state image-gallery-empty" id="imageGalleryEmpty">
+            <i class="fa-solid fa-images"></i>
+            <h3>No saved images</h3>
+            <p>Generated PNGs are stored locally in the dashboard's output directory.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Fullscreen album viewer -->
+<div class="album-overlay" id="albumOverlay" role="dialog" aria-modal="true"
+     aria-label="Generated image album" aria-hidden="true">
+    <div class="album-toolbar">
+        <div class="album-counter" id="albumCounter"></div>
+        <div class="album-actions">
+            <div class="album-zoom" role="group" aria-label="Zoom controls">
+                <button class="btn btn-outline btn-sm album-zoom-btn" type="button" id="albumZoomOut"
+                        title="Zoom out (-)" aria-label="Zoom out">
+                    <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button class="btn btn-ghost btn-sm album-zoom-level" type="button" id="albumZoomReset"
+                        title="Reset zoom (0)" aria-label="Reset zoom">100%</button>
+                <button class="btn btn-outline btn-sm album-zoom-btn" type="button" id="albumZoomIn"
+                        title="Zoom in (+)" aria-label="Zoom in">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+            </div>
+            <a class="btn btn-secondary btn-sm" id="albumDownload" download title="Download image">
+                <i class="fa-solid fa-download"></i> <span class="album-btn-label">Download</span>
+            </a>
+            <button class="btn btn-danger btn-sm" type="button" id="albumDelete" title="Delete image">
+                <i class="fa-solid fa-trash"></i> <span class="album-btn-label">Delete</span>
+            </button>
+            <button class="btn btn-outline btn-sm album-close" type="button" id="albumClose"
+                    aria-label="Close album" title="Close (Esc)">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+    <button class="album-nav album-prev" type="button" id="albumPrev" aria-label="Previous image">
+        <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <div class="album-stage" id="albumStage">
+        <img id="albumImage" alt="" draggable="false">
+    </div>
+    <button class="album-nav album-next" type="button" id="albumNext" aria-label="Next image">
+        <i class="fa-solid fa-chevron-right"></i>
+    </button>
+    <div class="album-meta" id="albumMeta"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/images.js?v={{ asset_version }}"></script>
+{% endblock %}
